@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إمداد | نظام إدارة الزيارات الميدانية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body x-data="app()">
+
+    <!-- Loading Overlay -->
+    <div x-show="loading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">جاري الاتصال بنظام SAP...</p>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Mobile Sidebar Overlay -->
+        <div x-show="mobileMenuOpen" 
+             x-transition:enter="transition-opacity ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="mobileMenuOpen = false" 
+             class="fixed inset-0 bg-black/50 z-40 md:hidden">
+        </div>
+        
+        <!-- Mobile Sidebar Drawer -->
+        <aside x-show="mobileMenuOpen"
+               x-transition:enter="transition transform ease-out duration-300"
+               x-transition:enter-start="translate-x-full"
+               x-transition:enter-end="translate-x-0"
+               x-transition:leave="transition transform ease-in duration-200"
+               x-transition:leave-start="translate-x-0"
+               x-transition:leave-end="translate-x-full"
+               class="fixed top-0 right-0 w-72 h-full sidebar text-white flex flex-col z-50 md:hidden">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">
+                    <i class="fas fa-cube text-white"></i>
+                </div>
+                <span class="sidebar-brand-text">إمـداد</span>
+                <button @click="mobileMenuOpen = false" class="mr-auto text-white/70 hover:text-white p-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="flex-1 mt-6 px-3">
+                <a @click="page = 'landing'; mobileMenuOpen = false" :class="page === 'landing' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-home"></i></span>
+                    <span>الصفحة الرئيسية</span>
+                </a>
+                <a @click="page = 'dashboard'; mobileMenuOpen = false" :class="page === 'dashboard' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-chart-pie"></i></span>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a @click="page = 'requests'; mobileMenuOpen = false" :class="page === 'requests' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-tools"></i></span>
+                    <span>طلبات الصيانة</span>
+                </a>
+                <a @click="page = 'technicians'; mobileMenuOpen = false" :class="page === 'technicians' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-hard-hat"></i></span>
+                    <span>إدارة الفنيين</span>
+                </a>
+                <a @click="page = 'map'; mobileMenuOpen = false" :class="page === 'map' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-map-marker-alt"></i></span>
+                    <span>التتبع المباشر</span>
+                </a>
+                <a @click="page = 'reports'; mobileMenuOpen = false" :class="page === 'reports' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-file-alt"></i></span>
+                    <span>التقارير الذكية</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+                
+                <a @click="page = 'settings'; mobileMenuOpen = false" :class="page === 'settings' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-cog"></i></span>
+                    <span>الإعدادات</span>
+                </a>
+                <a @click="page = 'help'; mobileMenuOpen = false" :class="page === 'help' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-question-circle"></i></span>
+                    <span>المساعدة</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    <span>النظام متصل</span>
+                </div>
+                إصدار النظام v2.4.0
+            </div>
+        </aside>
+
+        <!-- Sidebar -->
+        <aside class="w-72 sidebar text-white hidden md:flex flex-col">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">
+                    <i class="fas fa-cube text-white"></i>
+                </div>
+                <span class="sidebar-brand-text">إمـداد</span>
+            </div>
+            <nav class="flex-1 mt-6 px-3">
+                <a @click="page = 'landing'" :class="page === 'landing' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-home"></i></span>
+                    <span>الصفحة الرئيسية</span>
+                </a>
+                <a @click="page = 'dashboard'" :class="page === 'dashboard' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-chart-pie"></i></span>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a @click="page = 'requests'" :class="page === 'requests' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-tools"></i></span>
+                    <span>طلبات الصيانة</span>
+                </a>
+                <a @click="page = 'technicians'" :class="page === 'technicians' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-hard-hat"></i></span>
+                    <span>إدارة الفنيين</span>
+                </a>
+                <a @click="page = 'map'" :class="page === 'map' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-map-marker-alt"></i></span>
+                    <span>التتبع المباشر</span>
+                </a>
+                <a @click="page = 'reports'" :class="page === 'reports' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-file-alt"></i></span>
+                    <span>التقارير الذكية</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+                
+                <a @click="page = 'settings'" :class="page === 'settings' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-cog"></i></span>
+                    <span>الإعدادات</span>
+                </a>
+                <a @click="page = 'help'" :class="page === 'help' ? 'active-link' : ''" class="sidebar-item cursor-pointer">
+                    <span class="icon"><i class="fas fa-question-circle"></i></span>
+                    <span>المساعدة</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    <span>النظام متصل</span>
+                </div>
+                إصدار النظام v2.4.0 
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-y-auto bg-[#f8fafc]">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="flex items-center gap-4">
+                    <!-- Mobile Menu Button -->
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="mobile-menu-btn md:hidden">
+                        <i class="fas" :class="mobileMenuOpen ? 'fa-times' : 'fa-bars'"></i>
+                    </button>
+                    <h2 class="header-title" x-text="getPageTitle()"></h2>
+                    <span class="header-badge">
+                        متصل بالخادم: الرياض
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Dark Mode Toggle -->
+                    <button @click="toggleDarkMode()" class="dark-mode-btn" :title="darkMode ? 'الوضع الفاتح' : 'الوضع الداكن'">
+                        <i class="fas" :class="darkMode ? 'fa-sun' : 'fa-moon'"></i>
+                    </button>
+
+                    <!-- Language Toggle -->
+                    <button @click="toggleLanguage()" class="lang-toggle-btn" :title="currentLang === 'ar' ? 'Switch to English' : 'التبديل للعربية'">
+                        <span x-text="currentLang === 'ar' ? 'EN' : 'عر'"></span>
+                    </button>
+
+                    <!-- Notifications Dropdown -->
+                    <div class="relative" x-data="{ notifOpen: false }">
+                        <button @click="notifOpen = !notifOpen" class="notification-btn">
+                            <span class="notification-badge" x-text="notifications.filter(n => !n.read).length"></span>
+                            <i class="fas fa-bell text-gray-600"></i>
+                        </button>
+                        
+                        <!-- Notification Dropdown Panel -->
+                        <div x-show="notifOpen" 
+                             @click.outside="notifOpen = false"
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 transform scale-95"
+                             x-transition:enter-end="opacity-100 transform scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 transform scale-100"
+                             x-transition:leave-end="opacity-0 transform scale-95"
+                             class="notification-dropdown">
+                            <div class="notification-dropdown-header">
+                                <h4>الإشعارات</h4>
+                                <button @click="markAllAsRead()" class="text-xs text-[#006747] hover:underline">تحديد الكل كمقروء</button>
+                            </div>
+                            <div class="notification-dropdown-body">
+                                <template x-for="notif in notifications" :key="notif.id">
+                                    <div class="notification-item" :class="{ 'unread': !notif.read }" @click="notif.read = true">
+                                        <div class="notification-icon" :class="notif.iconBg">
+                                            <i :class="notif.icon"></i>
+                                        </div>
+                                        <div class="notification-content">
+                                            <p class="notification-title" x-text="notif.title"></p>
+                                            <p class="notification-desc" x-text="notif.message"></p>
+                                            <p class="notification-time" x-text="notif.time"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="notification-dropdown-footer">
+                                <a href="#" class="text-sm text-[#006747] hover:underline">عرض كل الإشعارات</a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Auth Buttons -->
+                    <div class="flex items-center gap-3 border-r border-gray-200 pr-4" x-show="!user">
+                        <button @click="openAuth('signin')" class="btn btn-ghost text-sm">تسجيل دخول</button>
+                        <button @click="openAuth('signup')" class="btn btn-secondary text-sm">تسجيل</button>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="user-menu" x-show="user" x-cloak>
+                        <div class="user-info">
+                            <p class="user-name" x-text="user?.name"></p>
+                            <p class="user-role" x-text="user?.role || 'مستخدم'"></p>
+                        </div>
+                        <img :src="user?.avatar" class="user-avatar" alt="User">
+                        <button @click="signOut()" class="btn btn-ghost btn-sm text-red-500 hover:text-red-600">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Landing Page / Hero -->
+            <div x-show="page === 'landing'" class="hero">
+                <div class="hero-content">
+                    <div class="hero-text">
+                        <h1 class="hero-title">إمداد — نظام إدارة الصيانة الميدانية</h1>
+                        <p class="hero-subtitle">منصة متكاملة لإدارة طلبات الصيانة وتتبع الفنيين في الوقت الفعلي. تواصل مباشر مع SAP، تحليلات ذكية، وكفاءة تشغيلية عالية.</p>
+                        <div class="hero-actions">
+                            <button @click="page='requests'" class="btn btn-primary btn-lg">
+                                <i class="fas fa-plus-circle"></i>
+                                طلب صيانة جديد
+                            </button>
+                            <button @click="page='technicians'" class="btn btn-soft btn-lg">
+                                <i class="fas fa-hard-hat"></i>
+                                عرض الفنيين
+                            </button>
+                        </div>
+                        <!-- Quick Stats -->
+                        <div class="hero-stats">
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">+2,500</span>
+                                <span class="hero-stat-label">طلب شهرياً</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">94%</span>
+                                <span class="hero-stat-label">نسبة الإنجاز</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">45</span>
+                                <span class="hero-stat-label">فني معتمد</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-image">
+                        <img src="https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=300&fit=crop" alt="Field Service Management" class="rounded-2xl shadow-xl">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div x-show="page === 'dashboard'" class="p-8 animate-fade-in">
+                <!-- Role Badge -->
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-gray-500">مرحباً،</span>
+                        <span class="font-bold text-gray-900" x-text="user?.name || 'المستخدم'"></span>
+                        <span class="badge" :class="getUserRoleBadgeClass()" x-text="getUserRoleLabel()"></span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button @click="userRole = 'manager'" class="btn btn-sm" :class="userRole === 'manager' ? 'btn-primary' : 'btn-outline'">مدير</button>
+                        <button @click="userRole = 'technician'" class="btn btn-sm" :class="userRole === 'technician' ? 'btn-primary' : 'btn-outline'">فني</button>
+                        <button @click="userRole = 'client'" class="btn btn-sm" :class="userRole === 'client' ? 'btn-primary' : 'btn-outline'">عميل</button>
+                    </div>
+                </div>
+
+                <!-- Manager Stats Grid -->
+                <div x-show="userRole === 'manager'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card blue animate-slide-up stagger-1">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">إجمالي الطلبات اليوم</p>
+                                <h3 class="stat-value">128</h3>
+                                <span class="stat-change positive">
+                                    <i class="fas fa-arrow-up text-xs"></i>
+                                    12% عن أمس
+                                </span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-clipboard-list text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card yellow animate-slide-up stagger-2">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">طلبات قيد التنفيذ</p>
+                                <h3 class="stat-value">45</h3>
+                                <span class="stat-change neutral">
+                                    <i class="fas fa-map-marker-alt text-xs"></i>
+                                    الرياض، جدة
+                                </span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card green animate-slide-up stagger-3">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">زيارات مكتملة</p>
+                                <h3 class="stat-value">72</h3>
+                                <span class="stat-change positive">
+                                    <i class="fas fa-check-circle text-xs"></i>
+                                    نسبة إنجاز 94%
+                                </span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-check-double text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card red animate-slide-up stagger-4">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">فنيين خارج التغطية</p>
+                                <h3 class="stat-value">3</h3>
+                                <span class="stat-change negative">
+                                    <i class="fas fa-exclamation-triangle text-xs"></i>
+                                    GPS متوقف
+                                </span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
+                                <i class="fas fa-user-slash text-red-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technician Stats Grid -->
+                <div x-show="userRole === 'technician'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card green animate-slide-up">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">مهامي اليوم</p>
+                                <h3 class="stat-value">5</h3>
+                                <span class="stat-change positive">3 مكتملة</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-tasks text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card blue animate-slide-up stagger-1">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">تقييمي</p>
+                                <h3 class="stat-value">4.9 ★</h3>
+                                <span class="stat-change positive">ممتاز</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-star text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card yellow animate-slide-up stagger-2">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">المهمة القادمة</p>
+                                <h3 class="stat-value text-lg">مستشفى الحبيب</h3>
+                                <span class="stat-change neutral">بعد 45 دقيقة</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-slide-up stagger-3">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">أرباح الشهر</p>
+                                <h3 class="stat-value">12,450</h3>
+                                <span class="stat-change positive">ر.س</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center">
+                                <i class="fas fa-wallet text-gray-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client Stats Grid -->
+                <div x-show="userRole === 'client'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card blue animate-slide-up">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">طلباتي النشطة</p>
+                                <h3 class="stat-value">3</h3>
+                                <span class="stat-change neutral">قيد المعالجة</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-file-alt text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card green animate-slide-up stagger-1">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">طلبات مكتملة</p>
+                                <h3 class="stat-value">24</h3>
+                                <span class="stat-change positive">هذا العام</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card yellow animate-slide-up stagger-2">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">آخر زيارة</p>
+                                <h3 class="stat-value text-lg">أمس</h3>
+                                <span class="stat-change neutral">صيانة مكيف</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
+                                <i class="fas fa-calendar text-yellow-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-slide-up stagger-3">
+                        <div class="indicator"></div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="stat-label">المصاريف الشهرية</p>
+                                <h3 class="stat-value">4,200</h3>
+                                <span class="stat-change neutral">ر.س</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center">
+                                <i class="fas fa-receipt text-gray-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row (Manager Only) -->
+                <div x-show="userRole === 'manager'" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-chart-bar text-[#C5A059] ml-2"></i>
+                                أداء المدن الرئيسية
+                            </h4>
+                            <span class="card-subtitle">آخر 30 يوم</span>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="cityChart" height="200"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-stream text-[#006747] ml-2"></i>
+                                آخر التحديثات اللحظية
+                            </h4>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="divide-y divide-gray-100">
+                                <template x-for="log in activityLogs">
+                                    <div class="activity-item">
+                                        <div :class="log.color" class="activity-dot"></div>
+                                        <div class="activity-content">
+                                            <p class="text-sm">
+                                                <span class="activity-user" x-text="log.user"></span>
+                                                <span class="activity-action" x-text="log.action"></span>
+                                            </p>
+                                            <p class="activity-time" x-text="log.time"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requests Page -->
+            <div x-show="page === 'requests'" class="p-8 overflow-x-auto animate-fade-in">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div class="flex flex-wrap gap-3">
+                        <div class="search-input">
+                            <input type="text" placeholder="بحث برقم الطلب أو العميل..." class="input w-64">
+                        </div>
+                        <select class="input w-40">
+                            <option>كل المدن</option>
+                            <option>الرياض</option>
+                            <option>جدة</option>
+                            <option>الدمام</option>
+                        </select>
+                        <select class="input w-40">
+                            <option>كل الحالات</option>
+                            <option>جديد</option>
+                            <option>جاري التنفيذ</option>
+                            <option>مكتمل</option>
+                        </select>
+                    </div>
+                    <button @click="showModal = true" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        إنشاء طلب صيانة جديد
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>رقم الطلب</th>
+                                <th>العميل</th>
+                                <th>المدينة</th>
+                                <th>الأولوية</th>
+                                <th>SLA</th>
+                                <th>الفني المسؤول</th>
+                                <th>الحالة</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="req in requests">
+                                <tr>
+                                    <td>
+                                        <span class="font-mono text-[#006747] font-semibold" x-text="'#REQ-'+req.id"></span>
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#006747] to-[#0b6b4a] flex items-center justify-center text-white font-bold" x-text="req.client.charAt(0)"></div>
+                                            <span class="font-medium" x-text="req.client"></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="flex items-center gap-2 text-gray-600">
+                                            <i class="fas fa-map-marker-alt text-[#C5A059]"></i>
+                                            <span x-text="req.city"></span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span :class="getPriorityClass(req.priority)" class="badge" x-text="req.priority"></span>
+                                    </td>
+                                    <td>
+                                        <div class="sla-indicator" :class="getSLAClass(req)">
+                                            <i class="fas fa-clock"></i>
+                                            <span x-text="getSLATime(req)"></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+                                                <i class="fas fa-user text-gray-500 text-sm"></i>
+                                            </div>
+                                            <span x-text="req.tech"></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span :class="getStatusClass(req.status)" class="badge" x-text="req.status"></span>
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <button @click="openRequestDetail(req)" class="btn btn-ghost btn-sm text-blue-600">
+                                                <i class="fas fa-eye"></i>
+                                                تفاصيل
+                                            </button>
+                                            <button class="btn btn-ghost btn-sm text-gray-500">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="flex items-center justify-between mt-6">
+                    <p class="text-sm text-gray-500">عرض 1-5 من 48 طلب</p>
+                    <div class="flex gap-2">
+                        <button class="btn btn-outline btn-sm">السابق</button>
+                        <button class="btn btn-secondary btn-sm">1</button>
+                        <button class="btn btn-outline btn-sm">2</button>
+                        <button class="btn btn-outline btn-sm">3</button>
+                        <button class="btn btn-outline btn-sm">التالي</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technicians Page -->
+            <div x-show="page === 'technicians'" class="p-8 animate-fade-in">
+                <!-- Header with filters -->
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                    <div class="flex flex-wrap gap-3">
+                        <div class="search-input">
+                            <input type="text" x-model="technicianSearch" placeholder="بحث باسم الفني..." class="input w-64">
+                        </div>
+                        <select x-model="technicianCityFilter" class="input w-40">
+                            <option value="">كل المدن</option>
+                            <option value="الرياض">الرياض</option>
+                            <option value="جدة">جدة</option>
+                            <option value="الدمام">الدمام</option>
+                            <option value="القصيم">القصيم</option>
+                        </select>
+                        <select x-model="technicianStatusFilter" class="input w-40">
+                            <option value="">كل الحالات</option>
+                            <option value="متاح">متاح</option>
+                            <option value="في مهمة">في مهمة</option>
+                            <option value="غير متاح">غير متاح</option>
+                        </select>
+                    </div>
+                    <button @click="showAddTechModal = true" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i>
+                        إضافة فني جديد
+                    </button>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-user-check text-green-600"></i>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" x-text="technicians.filter(t => t.status === 'متاح').length"></p>
+                                <p class="text-sm text-gray-500">فني متاح</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-yellow-100 flex items-center justify-center">
+                                <i class="fas fa-hard-hat text-yellow-600"></i>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" x-text="technicians.filter(t => t.status === 'في مهمة').length"></p>
+                                <p class="text-sm text-gray-500">في مهمة</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
+                                <i class="fas fa-user-slash text-red-600"></i>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" x-text="technicians.filter(t => t.status === 'غير متاح').length"></p>
+                                <p class="text-sm text-gray-500">غير متاح</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-users text-blue-600"></i>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" x-text="technicians.length"></p>
+                                <p class="text-sm text-gray-500">إجمالي الفنيين</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technicians Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <template x-for="tech in filteredTechnicians" :key="tech.id">
+                        <div class="card tech-card">
+                            <div class="p-5">
+                                <div class="flex items-start gap-4">
+                                    <!-- Avatar -->
+                                    <div class="relative">
+                                        <img :src="tech.avatar" :alt="tech.name" class="w-16 h-16 rounded-xl object-cover">
+                                        <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white" 
+                                              :class="{'bg-green-500': tech.status === 'متاح', 'bg-yellow-500': tech.status === 'في مهمة', 'bg-red-500': tech.status === 'غير متاح'}"></span>
+                                    </div>
+                                    <!-- Info -->
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-gray-900" x-text="tech.name"></h4>
+                                        <p class="text-sm text-gray-500 flex items-center gap-1">
+                                            <i class="fas fa-map-marker-alt text-[#C5A059]"></i>
+                                            <span x-text="tech.city"></span>
+                                        </p>
+                                        <div class="flex items-center gap-2 mt-2">
+                                            <span :class="getTechStatusClass(tech.status)" class="badge text-xs" x-text="tech.status"></span>
+                                            <span class="text-xs text-gray-400" x-text="tech.specialty"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Stats Row -->
+                                <div class="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
+                                    <div class="text-center">
+                                        <p class="text-lg font-bold text-[#006747]" x-text="tech.completedJobs"></p>
+                                        <p class="text-xs text-gray-500">مهمة منجزة</p>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="text-lg font-bold text-[#C5A059]" x-text="tech.rating"></p>
+                                        <p class="text-xs text-gray-500">التقييم</p>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="text-lg font-bold text-gray-700" x-text="tech.responseTime"></p>
+                                        <p class="text-xs text-gray-500">وقت الاستجابة</p>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="flex gap-2 mt-4">
+                                    <button @click="viewTechnicianDetails(tech)" class="btn btn-outline btn-sm flex-1">
+                                        <i class="fas fa-eye"></i>
+                                        عرض التفاصيل
+                                    </button>
+                                    <button @click="assignTechnician(tech)" class="btn btn-secondary btn-sm flex-1" :disabled="tech.status !== 'متاح'">
+                                        <i class="fas fa-tasks"></i>
+                                        تعيين مهمة
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Empty State -->
+                <div x-show="filteredTechnicians.length === 0" class="text-center py-12">
+                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-slash text-gray-400 text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-700">لا توجد نتائج</h3>
+                    <p class="text-gray-500">لم يتم العثور على فنيين بهذه المعايير</p>
+                </div>
+            </div>
+
+            <!-- Map Page -->
+            <div x-show="page === 'map'" class="p-8 h-full flex flex-col animate-fade-in">
+                <div class="map-container flex-1 flex flex-col">
+                    <div class="map-header">
+                        <h3 class="font-bold flex items-center gap-2">
+                            <i class="fas fa-satellite text-[#006747]"></i>
+                            تتبع الفنيين الميدانيين (GPS)
+                        </h3>
+                        <div class="map-legend">
+                            <span class="map-legend-item">
+                                <span class="map-legend-dot bg-green-500"></span>
+                                متصل
+                            </span>
+                            <span class="map-legend-item">
+                                <span class="map-legend-dot bg-yellow-500"></span>
+                                في زيارة
+                            </span>
+                            <span class="map-legend-item">
+                                <span class="map-legend-dot bg-red-500"></span>
+                                غير متاح
+                            </span>
+                        </div>
+                    </div>
+                    <div class="map-body flex-1">
+                        <div class="absolute inset-0 opacity-20" style="background-image: url('https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800&fit=crop'); background-size: cover; background-position: center;"></div>
+                        <div class="map-overlay">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#006747] to-[#0b6b4a] flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-map-marked-alt text-white text-2xl"></i>
+                            </div>
+                            <p class="map-overlay-title">محاكاة الخريطة التفاعلية</p>
+                            <p class="map-overlay-subtitle">يتم سحب إحداثيات GPS لـ 14 فني حالياً في الرياض وجدة</p>
+                            <div class="map-cards">
+                                <div class="map-card">
+                                    <p class="map-card-label">م. خالد (الرياض)</p>
+                                    <p class="map-card-value text-green-600">حي الملقا</p>
+                                </div>
+                                <div class="map-card">
+                                    <p class="map-card-label">م. عمر (جدة)</p>
+                                    <p class="map-card-value text-yellow-600">حي الروضة</p>
+                                </div>
+                                <div class="map-card">
+                                    <p class="map-card-label">م. فهد (الدمام)</p>
+                                    <p class="map-card-value text-green-600">كورنيش الخبر</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Page -->
+            <div x-show="page === 'reports'" class="p-8 animate-fade-in">
+                <!-- Header -->
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">التقارير والتحليلات</h3>
+                        <p class="text-gray-500 text-sm">نظرة شاملة على أداء العمليات والفنيين</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <select x-model="reportPeriod" class="input w-40">
+                            <option value="week">آخر 7 أيام</option>
+                            <option value="month">آخر 30 يوم</option>
+                            <option value="quarter">آخر 3 أشهر</option>
+                            <option value="year">السنة الحالية</option>
+                        </select>
+                        <button @click="exportReport()" class="btn btn-primary">
+                            <i class="fas fa-download"></i>
+                            تصدير التقرير
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="report-kpi-card">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">إجمالي الطلبات</p>
+                                <p class="text-3xl font-bold text-gray-900">1,248</p>
+                                <p class="text-sm text-green-600 flex items-center gap-1 mt-1">
+                                    <i class="fas fa-arrow-up text-xs"></i>
+                                    <span>+18% عن الفترة السابقة</span>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                                <i class="fas fa-clipboard-list text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="report-kpi-card">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">معدل الإنجاز</p>
+                                <p class="text-3xl font-bold text-gray-900">94.2%</p>
+                                <p class="text-sm text-green-600 flex items-center gap-1 mt-1">
+                                    <i class="fas fa-arrow-up text-xs"></i>
+                                    <span>+2.5% تحسن</span>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="report-kpi-card">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">متوسط وقت الاستجابة</p>
+                                <p class="text-3xl font-bold text-gray-900">28 <span class="text-lg">دقيقة</span></p>
+                                <p class="text-sm text-green-600 flex items-center gap-1 mt-1">
+                                    <i class="fas fa-arrow-down text-xs"></i>
+                                    <span>-5 دقائق تحسن</span>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="report-kpi-card">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">رضا العملاء</p>
+                                <p class="text-3xl font-bold text-gray-900">4.8 <span class="text-lg text-yellow-500">★</span></p>
+                                <p class="text-sm text-gray-500 mt-1">من 5.0 (842 تقييم)</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                                <i class="fas fa-star text-purple-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-chart-line text-[#006747] ml-2"></i>
+                                الطلبات خلال الفترة
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="requestsTrendChart" height="200"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-chart-pie text-[#C5A059] ml-2"></i>
+                                توزيع الطلبات حسب النوع
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="requestsTypeChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Technicians Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fas fa-trophy text-[#C5A059] ml-2"></i>
+                            أفضل الفنيين أداءً
+                        </h4>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>الترتيب</th>
+                                    <th>الفني</th>
+                                    <th>المهام المنجزة</th>
+                                    <th>التقييم</th>
+                                    <th>وقت الاستجابة</th>
+                                    <th>الكفاءة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(tech, index) in topTechnicians" :key="tech.id">
+                                    <tr>
+                                        <td>
+                                            <span class="flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold"
+                                                  :class="index === 0 ? 'bg-yellow-100 text-yellow-700' : index === 1 ? 'bg-gray-100 text-gray-700' : index === 2 ? 'bg-orange-100 text-orange-700' : 'bg-gray-50 text-gray-500'"
+                                                  x-text="index + 1"></span>
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center gap-3">
+                                                <img :src="tech.avatar" class="w-10 h-10 rounded-lg">
+                                                <div>
+                                                    <p class="font-medium" x-text="tech.name"></p>
+                                                    <p class="text-xs text-gray-500" x-text="tech.city"></p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="font-semibold text-[#006747]" x-text="tech.completedJobs"></span>
+                                        </td>
+                                        <td>
+                                            <span class="flex items-center gap-1">
+                                                <i class="fas fa-star text-yellow-500"></i>
+                                                <span x-text="tech.rating"></span>
+                                            </span>
+                                        </td>
+                                        <td x-text="tech.responseTime"></td>
+                                        <td>
+                                            <div class="flex items-center gap-2">
+                                                <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-[#006747] rounded-full" :style="'width:' + tech.efficiency + '%'"></div>
+                                                </div>
+                                                <span class="text-sm font-medium" x-text="tech.efficiency + '%'"></span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div x-show="page === 'settings'" class="p-8 animate-fade-in">
+                <div class="max-w-4xl mx-auto">
+                    <div class="mb-8">
+                        <h3 class="text-2xl font-bold text-gray-900">الإعدادات</h3>
+                        <p class="text-gray-500">إدارة حسابك وتفضيلات النظام</p>
+                    </div>
+
+                    <!-- Profile Section -->
+                    <div class="card mb-6">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-user-circle text-[#006747] ml-2"></i>
+                                الملف الشخصي
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="flex items-start gap-6">
+                                <div class="relative">
+                                    <img :src="user?.avatar" class="w-24 h-24 rounded-2xl">
+                                    <button class="absolute -bottom-2 -right-2 w-8 h-8 bg-[#006747] text-white rounded-lg flex items-center justify-center hover:bg-[#004d35] transition-colors">
+                                        <i class="fas fa-camera text-sm"></i>
+                                    </button>
+                                </div>
+                                <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="form-group">
+                                        <label class="form-label">الاسم الكامل</label>
+                                        <input type="text" class="input" :value="user?.name" placeholder="الاسم الكامل">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">البريد الإلكتروني</label>
+                                        <input type="email" class="input" :value="user?.email" placeholder="البريد الإلكتروني">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">رقم الجوال</label>
+                                        <input type="tel" class="input" placeholder="05xxxxxxxx">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">المسمى الوظيفي</label>
+                                        <input type="text" class="input" placeholder="مدير العمليات">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex justify-end mt-4">
+                                <button @click="alert('تم حفظ التغييرات بنجاح')" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    حفظ التغييرات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Appearance Section -->
+                    <div class="card mb-6">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-palette text-[#C5A059] ml-2"></i>
+                                المظهر
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">الوضع الداكن</p>
+                                    <p class="text-sm text-gray-500">تفعيل المظهر الداكن للواجهة</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" :checked="darkMode" @change="toggleDarkMode()">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">اللغة</p>
+                                    <p class="text-sm text-gray-500">اختر لغة العرض</p>
+                                </div>
+                                <select class="input w-40" :value="currentLang" @change="toggleLanguage()">
+                                    <option value="ar">العربية</option>
+                                    <option value="en">English</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notifications Section -->
+                    <div class="card mb-6">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-bell text-[#006747] ml-2"></i>
+                                الإشعارات
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">إشعارات البريد الإلكتروني</p>
+                                    <p class="text-sm text-gray-500">استلام تحديثات عبر البريد</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">إشعارات الرسائل النصية</p>
+                                    <p class="text-sm text-gray-500">استلام تنبيهات SMS</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">إشعارات SLA</p>
+                                    <p class="text-sm text-gray-500">تنبيهات اقتراب المهلة</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-shield-alt text-red-500 ml-2"></i>
+                                الأمان
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">تغيير كلمة المرور</p>
+                                    <p class="text-sm text-gray-500">آخر تغيير: منذ 30 يوم</p>
+                                </div>
+                                <button @click="alert('سيتم إرسال رابط تغيير كلمة المرور إلى بريدك')" class="btn btn-outline">
+                                    تغيير
+                                </button>
+                            </div>
+                            <div class="settings-row">
+                                <div>
+                                    <p class="font-medium">المصادقة الثنائية</p>
+                                    <p class="text-sm text-gray-500">حماية إضافية لحسابك</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                            <div class="settings-row border-t-0">
+                                <div>
+                                    <p class="font-medium text-red-600">تسجيل الخروج من جميع الأجهزة</p>
+                                    <p class="text-sm text-gray-500">إنهاء جميع الجلسات النشطة</p>
+                                </div>
+                                <button @click="alert('تم تسجيل الخروج من جميع الأجهزة')" class="btn btn-outline text-red-600 border-red-200 hover:bg-red-50">
+                                    تسجيل الخروج
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Page -->
+            <div x-show="page === 'help'" class="p-8 animate-fade-in">
+                <div class="max-w-4xl mx-auto">
+                    <div class="mb-8">
+                        <h3 class="text-2xl font-bold text-gray-900">مركز المساعدة</h3>
+                        <p class="text-gray-500">الأسئلة الشائعة والدعم الفني</p>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        <div class="help-action-card" @click="alert('جاري فتح المحادثة المباشرة...')">
+                            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center mb-3">
+                                <i class="fas fa-comments text-green-600 text-xl"></i>
+                            </div>
+                            <h4 class="font-bold">محادثة مباشرة</h4>
+                            <p class="text-sm text-gray-500">تحدث مع فريق الدعم</p>
+                        </div>
+                        <div class="help-action-card" @click="alert('سيتم التواصل معك خلال 24 ساعة')">
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-3">
+                                <i class="fas fa-envelope text-blue-600 text-xl"></i>
+                            </div>
+                            <h4 class="font-bold">راسلنا</h4>
+                            <p class="text-sm text-gray-500">support@emdad.sa</p>
+                        </div>
+                        <div class="help-action-card" @click="alert('الخط الساخن: 920012345')">
+                            <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center mb-3">
+                                <i class="fas fa-phone text-purple-600 text-xl"></i>
+                            </div>
+                            <h4 class="font-bold">اتصل بنا</h4>
+                            <p class="text-sm text-gray-500">920012345</p>
+                        </div>
+                    </div>
+
+                    <!-- FAQ Section -->
+                    <div class="card mb-6">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-question-circle text-[#C5A059] ml-2"></i>
+                                الأسئلة الشائعة
+                            </h4>
+                        </div>
+                        <div class="card-body p-0">
+                            <template x-for="(faq, index) in faqs" :key="index">
+                                <div class="faq-item" @click="faq.open = !faq.open">
+                                    <div class="faq-question">
+                                        <span x-text="faq.question"></span>
+                                        <i class="fas fa-chevron-down transition-transform" :class="{ 'rotate-180': faq.open }"></i>
+                                    </div>
+                                    <div class="faq-answer" x-show="faq.open" x-collapse>
+                                        <p x-text="faq.answer"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Guides Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">
+                                <i class="fas fa-book text-[#006747] ml-2"></i>
+                                دليل الاستخدام
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <a href="#" class="guide-link" @click.prevent="alert('جاري تحميل الدليل...')">
+                                    <i class="fas fa-file-pdf text-red-500"></i>
+                                    <div>
+                                        <p class="font-medium">دليل البدء السريع</p>
+                                        <p class="text-sm text-gray-500">PDF - 2.5 MB</p>
+                                    </div>
+                                </a>
+                                <a href="#" class="guide-link" @click.prevent="alert('جاري تحميل الفيديو...')">
+                                    <i class="fas fa-video text-blue-500"></i>
+                                    <div>
+                                        <p class="font-medium">فيديو تعليمي</p>
+                                        <p class="text-sm text-gray-500">15 دقيقة</p>
+                                    </div>
+                                </a>
+                                <a href="#" class="guide-link" @click.prevent="alert('جاري فتح التوثيق...')">
+                                    <i class="fas fa-code text-purple-500"></i>
+                                    <div>
+                                        <p class="font-medium">توثيق API</p>
+                                        <p class="text-sm text-gray-500">للمطورين</p>
+                                    </div>
+                                </a>
+                                <a href="#" class="guide-link" @click.prevent="alert('جاري التحميل...')">
+                                    <i class="fas fa-file-alt text-green-500"></i>
+                                    <div>
+                                        <p class="font-medium">سياسة الخصوصية</p>
+                                        <p class="text-sm text-gray-500">PDF - 500 KB</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Version Info -->
+                    <div class="text-center mt-8 text-gray-500 text-sm">
+                        <p>إمداد - نظام إدارة الصيانة الميدانية</p>
+                        <p>الإصدار 2.4.0 | جميع الحقوق محفوظة © 2025</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Request Detail Modal -->
+    <div x-show="showRequestDetail" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="modal-backdrop" @click="showRequestDetail = false">
+            <div class="modal modal-lg" @click.stop>
+                <div class="modal-header">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-[#006747] flex items-center justify-center">
+                            <i class="fas fa-clipboard-list text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="modal-title" x-text="'تفاصيل الطلب #REQ-' + selectedRequest?.id"></h3>
+                            <p class="text-sm text-gray-500" x-text="selectedRequest?.client"></p>
+                        </div>
+                    </div>
+                    <button @click="showRequestDetail = false" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Left Column -->
+                        <div class="space-y-4">
+                            <div class="detail-section">
+                                <h4 class="detail-section-title">معلومات الطلب</h4>
+                                <div class="detail-grid">
+                                    <div class="detail-item">
+                                        <span class="detail-label">الحالة</span>
+                                        <span :class="getStatusClass(selectedRequest?.status)" class="badge" x-text="selectedRequest?.status"></span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">الأولوية</span>
+                                        <span class="badge badge-yellow" x-text="selectedRequest?.priority || 'عادي'"></span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">المدينة</span>
+                                        <span x-text="selectedRequest?.city"></span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">نوع الجهاز</span>
+                                        <span x-text="selectedRequest?.deviceType || 'مولد كهربائي'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="detail-section">
+                                <h4 class="detail-section-title">وصف المشكلة</h4>
+                                <p class="text-gray-600 text-sm" x-text="selectedRequest?.description || 'عطل في نظام التبريد يتطلب فحص شامل وصيانة دورية للمكونات الرئيسية.'"></p>
+                            </div>
+                            <div class="detail-section">
+                                <h4 class="detail-section-title">الفني المسؤول</h4>
+                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#006747] to-[#0b6b4a] flex items-center justify-center text-white font-bold" x-text="selectedRequest?.tech?.charAt(0)"></div>
+                                    <div>
+                                        <p class="font-medium" x-text="selectedRequest?.tech"></p>
+                                        <p class="text-sm text-gray-500">فني معتمد - <span x-text="selectedRequest?.city"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Right Column - Timeline -->
+                        <div>
+                            <div class="detail-section">
+                                <h4 class="detail-section-title">سجل الأحداث</h4>
+                                <div class="timeline">
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot bg-green-500"></div>
+                                        <div class="timeline-content">
+                                            <p class="font-medium">تم إنشاء الطلب</p>
+                                            <p class="text-sm text-gray-500">منذ 3 ساعات</p>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot bg-blue-500"></div>
+                                        <div class="timeline-content">
+                                            <p class="font-medium">تم تعيين الفني</p>
+                                            <p class="text-sm text-gray-500">منذ 2 ساعات</p>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot bg-yellow-500"></div>
+                                        <div class="timeline-content">
+                                            <p class="font-medium">الفني في الطريق</p>
+                                            <p class="text-sm text-gray-500">منذ ساعة</p>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item" x-show="selectedRequest?.status === 'مكتمل'">
+                                        <div class="timeline-dot bg-green-500"></div>
+                                        <div class="timeline-content">
+                                            <p class="font-medium">تم إكمال الصيانة</p>
+                                            <p class="text-sm text-gray-500">منذ 30 دقيقة</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- SLA Timer -->
+                            <div class="detail-section mt-4">
+                                <h4 class="detail-section-title">مؤشر SLA</h4>
+                                <div class="sla-card" :class="selectedRequest?.status === 'مكتمل' ? 'sla-success' : 'sla-warning'">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm">الوقت المتبقي للإنجاز</span>
+                                        <span class="font-bold" x-text="selectedRequest?.status === 'مكتمل' ? 'مكتمل ✓' : '2:45:00'"></span>
+                                    </div>
+                                    <div class="mt-2 h-2 bg-white/50 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full" :class="selectedRequest?.status === 'مكتمل' ? 'bg-green-600' : 'bg-yellow-600'" style="width: 65%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button @click="showRequestDetail = false" class="btn btn-soft">إغلاق</button>
+                    <button x-show="selectedRequest?.status === 'مكتمل' && !selectedRequest?.rated" @click="openRatingModal(selectedRequest)" class="btn btn-secondary">
+                        <i class="fas fa-star"></i>
+                        تقييم الخدمة
+                    </button>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-edit"></i>
+                        تعديل الطلب
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rating Modal -->
+    <div x-show="showRatingModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="modal-backdrop" @click="showRatingModal = false">
+            <div class="modal modal-sm" @click.stop>
+                <div class="modal-header">
+                    <h3 class="modal-title flex items-center gap-2">
+                        <i class="fas fa-star text-yellow-500"></i>
+                        تقييم الخدمة
+                    </h3>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center">
+                        <p class="text-gray-600 mb-4">كيف تقيم خدمة الصيانة لهذا الطلب؟</p>
+                        
+                        <!-- Star Rating -->
+                        <div class="star-rating mb-6">
+                            <template x-for="star in 5" :key="star">
+                                <button @click="ratingValue = star" 
+                                        class="star-btn"
+                                        :class="star <= ratingValue ? 'text-yellow-400' : 'text-gray-300'">
+                                    <i class="fas fa-star text-3xl"></i>
+                                </button>
+                            </template>
+                        </div>
+                        
+                        <p class="text-lg font-semibold mb-4" x-text="getRatingLabel()"></p>
+                        
+                        <!-- Comment -->
+                        <div class="form-group text-right">
+                            <label class="form-label">تعليق (اختياري)</label>
+                            <textarea x-model="ratingComment" class="input" rows="3" placeholder="أخبرنا عن تجربتك..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button @click="showRatingModal = false" class="btn btn-soft flex-1">إلغاء</button>
+                    <button @click="submitRating()" class="btn btn-primary flex-1" :disabled="ratingValue === 0">
+                        <i class="fas fa-paper-plane"></i>
+                        إرسال التقييم
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Request Modal -->
+    <div x-show="showModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="modal-backdrop" @click="showModal = false">
+            <div class="modal" @click.stop>
+                <div class="modal-header">
+                    <h3 class="modal-title flex items-center gap-2">
+                        <i class="fas fa-plus-circle"></i>
+                        إنشاء طلب صيانة جديد
+                    </h3>
+                </div>
+                <div class="modal-body">
+                    <form class="space-y-5">
+                        <div class="form-group">
+                            <label class="form-label">اسم العميل / المنشأة</label>
+                            <input type="text" class="input" placeholder="مثلاً: مستشفى الملك فيصل">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="form-group">
+                                <label class="form-label">المدينة</label>
+                                <select class="input">
+                                    <option>الرياض</option>
+                                    <option>جدة</option>
+                                    <option>الدمام</option>
+                                    <option>القصيم</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">نوع الجهاز</label>
+                                <select class="input">
+                                    <option>مولد كهربائي</option>
+                                    <option>نظام تبريد</option>
+                                    <option>مصعد هيدروليك</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">وصف العطل</label>
+                            <textarea class="input" rows="3" placeholder="اكتب وصفاً تفصيلياً للمشكلة..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الأولوية</label>
+                            <div class="flex gap-3">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="priority" class="accent-[#006747]" checked>
+                                    <span class="text-sm">عادي</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="priority" class="accent-[#C5A059]">
+                                    <span class="text-sm">مرتفع</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="priority" class="accent-red-500">
+                                    <span class="text-sm">عاجل</span>
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" @click="simulateSubmit()" class="btn btn-primary flex-1">
+                        <i class="fas fa-paper-plane"></i>
+                        إرسال وتعيين فني
+                    </button>
+                    <button type="button" @click="showModal = false" class="btn btn-soft flex-1">
+                        إلغاء
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div x-show="showAuthModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="modal-backdrop" @click="showAuthModal = false">
+            <div class="modal" @click.stop>
+                <div class="modal-header">
+                    <h3 class="modal-title" x-text="authMode === 'signup' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'"></h3>
+                </div>
+                <div class="modal-body">
+                    <div class="space-y-4">
+                        <template x-if="authMode === 'signup'">
+                            <div class="form-group">
+                                <label class="form-label">الاسم الكامل</label>
+                                <input x-model="authForm.name" type="text" class="input" placeholder="مثلاً: عبدالله الشريف">
+                            </div>
+                        </template>
+                        <div class="form-group">
+                            <label class="form-label">البريد الإلكتروني</label>
+                            <input x-model="authForm.email" type="email" class="input" placeholder="you@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">كلمة المرور</label>
+                            <input x-model="authForm.password" type="password" class="input" placeholder="••••••••">
+                        </div>
+                        
+                        <div class="flex gap-3 pt-2">
+                            <button @click="submitAuth()" class="btn btn-secondary flex-1" x-text="authMode === 'signup' ? 'إنشاء حساب' : 'دخول'"></button>
+                            <button @click="showAuthModal=false" class="btn btn-soft flex-1">إلغاء</button>
+                        </div>
+                        
+                        <div class="relative my-4">
+                            <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-gray-200"></div>
+                            </div>
+                            <div class="relative flex justify-center text-sm">
+                                <span class="px-4 bg-white text-gray-500">أو</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <button @click="socialAuth('google')" class="btn btn-outline flex-1">
+                                <i class="fab fa-google text-red-500"></i>
+                                Google
+                            </button>
+                            <button @click="socialAuth('github')" class="btn btn-outline flex-1">
+                                <i class="fab fa-github"></i>
+                                GitHub
+                            </button>
+                        </div>
+                        
+                        <div class="text-center pt-4">
+                            <a href="#" @click.prevent="toggleAuthMode()" class="text-sm text-[#006747] hover:underline" x-text="authMode === 'signup' ? 'لديك حساب؟ سجل الدخول' : 'لا تملك حساباً؟ أنشئ واحداً'"></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function app() {
+            return {
+                page: 'dashboard',
+                user: null,
+                showAuthModal: false,
+                authMode: 'signin',
+                authForm: { name: '', email: '', password: '' },
+                loading: true,
+                showModal: false,
+                mobileMenuOpen: false,
+                showAddTechModal: false,
+                showRequestDetail: false,
+                showRatingModal: false,
+                selectedRequest: null,
+                ratingValue: 0,
+                ratingComment: '',
+                reportPeriod: 'month',
+                userRole: 'manager',
+                currentLang: 'ar',
+                darkMode: false,
+                technicianSearch: '',
+                technicianCityFilter: '',
+                technicianStatusFilter: '',
+                notifications: [
+                    { id: 1, title: 'طلب جديد', message: 'تم استلام طلب صيانة جديد من شركة المراعي', time: 'منذ 5 دقائق', read: false, icon: 'fas fa-plus-circle', iconBg: 'bg-blue-100 text-blue-600' },
+                    { id: 2, title: 'تحديث حالة', message: 'الفني محمد العتيبي أكمل المهمة #10040', time: 'منذ 15 دقيقة', read: false, icon: 'fas fa-check-circle', iconBg: 'bg-green-100 text-green-600' },
+                    { id: 3, title: 'تنبيه SLA', message: 'الطلب #10041 يقترب من انتهاء المهلة', time: 'منذ 30 دقيقة', read: false, icon: 'fas fa-exclamation-triangle', iconBg: 'bg-yellow-100 text-yellow-600' },
+                    { id: 4, title: 'تقييم جديد', message: 'حصل الفني خالد الغامدي على تقييم 5 نجوم', time: 'منذ ساعة', read: true, icon: 'fas fa-star', iconBg: 'bg-purple-100 text-purple-600' },
+                    { id: 5, title: 'مزامنة SAP', message: 'تمت مزامنة 14 فاتورة بنجاح', time: 'منذ ساعتين', read: true, icon: 'fas fa-sync', iconBg: 'bg-gray-100 text-gray-600' }
+                ],
+                technicians: [
+                    { id: 1, name: 'محمد العتيبي', city: 'الرياض', status: 'متاح', specialty: 'مولدات كهربائية', completedJobs: 156, rating: '4.9', responseTime: '25د', avatar: 'https://ui-avatars.com/api/?name=محمد+العتيبي&background=006747&color=fff', phone: '0501234567', email: 'mohammed@emdad.sa' },
+                    { id: 2, name: 'خالد الغامدي', city: 'جدة', status: 'في مهمة', specialty: 'أنظمة تبريد', completedJobs: 203, rating: '4.8', responseTime: '18د', avatar: 'https://ui-avatars.com/api/?name=خالد+الغامدي&background=C5A059&color=fff', phone: '0509876543', email: 'khaled@emdad.sa' },
+                    { id: 3, name: 'سالم الدوسري', city: 'الرياض', status: 'متاح', specialty: 'مصاعد هيدروليك', completedJobs: 89, rating: '4.7', responseTime: '30د', avatar: 'https://ui-avatars.com/api/?name=سالم+الدوسري&background=006747&color=fff', phone: '0551234567', email: 'salem@emdad.sa' },
+                    { id: 4, name: 'فهد الرشيدي', city: 'الدمام', status: 'متاح', specialty: 'أنظمة إطفاء', completedJobs: 134, rating: '4.9', responseTime: '22د', avatar: 'https://ui-avatars.com/api/?name=فهد+الرشيدي&background=C5A059&color=fff', phone: '0561234567', email: 'fahad@emdad.sa' },
+                    { id: 5, name: 'عمر الحربي', city: 'القصيم', status: 'في مهمة', specialty: 'أنظمة كهربائية', completedJobs: 178, rating: '4.6', responseTime: '35د', avatar: 'https://ui-avatars.com/api/?name=عمر+الحربي&background=006747&color=fff', phone: '0571234567', email: 'omar@emdad.sa' },
+                    { id: 6, name: 'عبدالله الشمري', city: 'جدة', status: 'غير متاح', specialty: 'مولدات كهربائية', completedJobs: 67, rating: '4.5', responseTime: '40د', avatar: 'https://ui-avatars.com/api/?name=عبدالله+الشمري&background=C5A059&color=fff', phone: '0581234567', email: 'abdullah@emdad.sa' },
+                    { id: 7, name: 'نايف القحطاني', city: 'الرياض', status: 'متاح', specialty: 'أنظمة تبريد', completedJobs: 112, rating: '4.8', responseTime: '20د', avatar: 'https://ui-avatars.com/api/?name=نايف+القحطاني&background=006747&color=fff', phone: '0591234567', email: 'naif@emdad.sa' },
+                    { id: 8, name: 'سعد المالكي', city: 'الدمام', status: 'في مهمة', specialty: 'مصاعد هيدروليك', completedJobs: 95, rating: '4.7', responseTime: '28د', avatar: 'https://ui-avatars.com/api/?name=سعد+المالكي&background=C5A059&color=fff', phone: '0521234567', email: 'saad@emdad.sa' }
+                ],
+                activityLogs: [
+                    { user: 'م. أحمد', action: 'اعتمد تقرير زيارة رقم #882', time: 'منذ دقيقتين', color: 'bg-green-500' },
+                    { user: 'النظام', action: 'تنبيه: تأخر وصول الفني لموقع العميل بجدة', time: 'منذ 10 دقائق', color: 'bg-red-500' },
+                    { user: 'SAP Sync', action: 'تمت مزامنة 14 فاتورة جديدة تلقائياً', time: 'منذ ساعة', color: 'bg-blue-500' }
+                ],
+                requests: [
+                    { id: '10042', client: 'شركة المراعي', city: 'الرياض', tech: 'محمد العتيبي', status: 'جاري التنفيذ', priority: 'مرتفع', deviceType: 'مولد كهربائي', description: 'عطل مفاجئ في المولد الرئيسي يتطلب صيانة طارئة' },
+                    { id: '10041', client: 'فندق الريتز كارلتون', city: 'جدة', tech: 'خالد الغامدي', status: 'جديد', priority: 'عاجل', deviceType: 'نظام تبريد', description: 'عطل في نظام التكييف المركزي للطابق الثالث' },
+                    { id: '10040', client: 'برج تمكين', city: 'الرياض', tech: 'سالم الدوسري', status: 'مكتمل', priority: 'عادي', deviceType: 'مصعد هيدروليك', description: 'صيانة دورية للمصاعد' },
+                    { id: '10039', client: 'مجمع الظهران', city: 'الدمام', tech: 'فهد الرشيدي', status: 'مجدول', priority: 'عادي', deviceType: 'نظام إطفاء', description: 'فحص دوري لنظام الإطفاء' },
+                    { id: '10038', client: 'مستشفى الحبيب', city: 'القصيم', tech: 'عمر الحربي', status: 'جاري التنفيذ', priority: 'عاجل', deviceType: 'أنظمة كهربائية', description: 'عطل في لوحة التحكم الرئيسية' }
+                ],
+                faqs: [
+                    { question: 'كيف أقدم طلب صيانة جديد؟', answer: 'يمكنك تقديم طلب صيانة جديد من خلال الضغط على زر "إنشاء طلب صيانة جديد" في صفحة طلبات الصيانة، ثم ملء النموذج بالتفاصيل المطلوبة.', open: false },
+                    { question: 'كيف أتتبع حالة طلبي؟', answer: 'يمكنك متابعة حالة طلبك من خلال صفحة طلبات الصيانة، حيث تظهر جميع الطلبات مع حالتها الحالية. يمكنك أيضاً الضغط على "تفاصيل" لمشاهدة السجل الكامل.', open: false },
+                    { question: 'ما هي مدة الاستجابة المتوقعة؟', answer: 'نلتزم بمعايير SLA محددة حسب أولوية الطلب: الطلبات العاجلة خلال ساعتين، المرتفعة خلال 4 ساعات، والعادية خلال 24 ساعة.', open: false },
+                    { question: 'كيف أقيم خدمة الفني؟', answer: 'بعد اكتمال الصيانة، ستتمكن من تقييم الخدمة من خلال الضغط على زر "تقييم" في تفاصيل الطلب المكتمل.', open: false },
+                    { question: 'هل يمكنني إلغاء طلب صيانة؟', answer: 'نعم، يمكنك إلغاء الطلب ما لم يكن الفني قد بدأ بالعمل. تواصل مع الدعم الفني لإلغاء الطلبات الجارية.', open: false },
+                    { question: 'كيف أتواصل مع الفني المسؤول؟', answer: 'يمكنك التواصل مع الفني من خلال معلومات الاتصال الموجودة في تفاصيل الطلب، أو من خلال صفحة إدارة الفنيين.', open: false }
+                ],
+                get topTechnicians() {
+                    return this.technicians
+                        .map(t => ({...t, efficiency: Math.round(85 + Math.random() * 15)}))
+                        .sort((a, b) => b.completedJobs - a.completedJobs)
+                        .slice(0, 5);
+                },
+                init() {
+                    setTimeout(() => { 
+                        this.loading = false; 
+                        this.initChart(); 
+                        this.loadUser();
+                        // Watch for page changes to init reports charts
+                        this.$watch('page', (value) => {
+                            if (value === 'reports') {
+                                setTimeout(() => this.initReportsCharts(), 100);
+                            }
+                        });
+                    }, 1200);
+                },
+                loadUser() {
+                    try {
+                        const raw = localStorage.getItem('mock_user');
+                        const token = localStorage.getItem('session_token');
+                        if (raw && token) {
+                            this.user = JSON.parse(raw);
+                        } else {
+                            // not authenticated -> redirect to login page
+                            window.location.href = 'login.html';
+                        }
+                    } catch (e) { window.location.href = 'login.html'; }
+                },
+                openAuth(mode = 'signin'){
+                    this.authMode = mode;
+                    this.showAuthModal = true;
+                    this.authForm = { name: '', email: '', password: '' };
+                },
+                toggleAuthMode(){ this.authMode = this.authMode === 'signup' ? 'signin' : 'signup'; },
+                submitAuth(){
+                    if(this.authMode === 'signup') return this.signUp();
+                    return this.signIn();
+                },
+                signUp(){
+                    if(!this.authForm.email || !this.authForm.password || !this.authForm.name){ alert('يرجى ملء جميع الحقول'); return; }
+                    const u = { name: this.authForm.name, email: this.authForm.email, avatar: 'https://ui-avatars.com/api/?name='+encodeURIComponent(this.authForm.name)+'&background=006747&color=fff' };
+                    localStorage.setItem('mock_user', JSON.stringify(u));
+                    this.user = u; this.showAuthModal = false; alert('تم إنشاء الحساب (محاكاة)');
+                },
+                signIn(){
+                    if(!this.authForm.email || !this.authForm.password){ alert('يرجى إدخال البريد وكلمة المرور'); return; }
+                    // Simple mock: accept any credentials and create a user object
+                    const name = this.authForm.email.split('@')[0];
+                    const u = { name: name, email: this.authForm.email, avatar: 'https://ui-avatars.com/api/?name='+encodeURIComponent(name)+'&background=006747&color=fff' };
+                    localStorage.setItem('mock_user', JSON.stringify(u));
+                    this.user = u; this.showAuthModal = false; alert('تم تسجيل الدخول (محاكاة)');
+                },
+                signOut(){ localStorage.removeItem('mock_user'); localStorage.removeItem('session_token'); this.user = null; window.location.href = 'login.html'; },
+                socialAuth(provider){ alert('محاكاة تسجيل الدخول عبر '+provider); },
+                get filteredTechnicians() {
+                    return this.technicians.filter(t => {
+                        const matchesSearch = !this.technicianSearch || t.name.includes(this.technicianSearch);
+                        const matchesCity = !this.technicianCityFilter || t.city === this.technicianCityFilter;
+                        const matchesStatus = !this.technicianStatusFilter || t.status === this.technicianStatusFilter;
+                        return matchesSearch && matchesCity && matchesStatus;
+                    });
+                },
+                getTechStatusClass(status) {
+                    const classes = { 'متاح': 'badge-green', 'في مهمة': 'badge-yellow', 'غير متاح': 'badge-red' };
+                    return classes[status] || 'badge-blue';
+                },
+                viewTechnicianDetails(tech) {
+                    alert(`تفاصيل الفني: ${tech.name}\nالتخصص: ${tech.specialty}\nالهاتف: ${tech.phone}\nالبريد: ${tech.email}\nالمهام المنجزة: ${tech.completedJobs}`);
+                },
+                assignTechnician(tech) {
+                    if(tech.status !== 'متاح') {
+                        alert('هذا الفني غير متاح حالياً');
+                        return;
+                    }
+                    alert(`تم تعيين مهمة جديدة للفني: ${tech.name}`);
+                    tech.status = 'في مهمة';
+                },
+                openRequestDetail(req) {
+                    this.selectedRequest = req;
+                    this.showRequestDetail = true;
+                },
+                exportReport() {
+                    alert('جاري تحضير التقرير...\n\nسيتم تحميل ملف PDF يحتوي على:\n- إحصائيات الفترة\n- أداء الفنيين\n- توزيع الطلبات');
+                },
+                getUserRoleLabel() {
+                    const labels = { 'manager': 'مدير عمليات', 'technician': 'فني ميداني', 'client': 'عميل' };
+                    return labels[this.userRole];
+                },
+                getUserRoleBadgeClass() {
+                    const classes = { 'manager': 'badge-purple', 'technician': 'badge-green', 'client': 'badge-blue' };
+                    return classes[this.userRole];
+                },
+                getPageTitle() {
+                    const titles = { 'landing': 'الصفحة الرئيسية', 'dashboard': 'نظرة عامة على العمليات', 'requests': 'إدارة طلبات الصيانة', 'technicians': 'إدارة الفنيين الميدانيين', 'map': 'تتبع المواقع الميدانية (GPS)', 'reports': 'التقارير التحليلية', 'settings': 'الإعدادات', 'help': 'مركز المساعدة' };
+                    return titles[this.page];
+                },
+                getStatusClass(status) {
+                    const classes = {
+                        'جاري التنفيذ': 'badge-blue',
+                        'جديد': 'badge-yellow',
+                        'مكتمل': 'badge-green',
+                        'مجدول': 'badge-purple'
+                    };
+                    return classes[status] || 'badge-blue';
+                },
+                getPriorityClass(priority) {
+                    const classes = {
+                        'عاجل': 'badge-red',
+                        'مرتفع': 'badge-yellow',
+                        'عادي': 'badge-green'
+                    };
+                    return classes[priority] || 'badge-green';
+                },
+                getSLAClass(req) {
+                    if (req.status === 'مكتمل') return 'sla-ok';
+                    if (req.priority === 'عاجل') return 'sla-danger';
+                    if (req.priority === 'مرتفع') return 'sla-warning';
+                    return 'sla-ok';
+                },
+                getSLATime(req) {
+                    if (req.status === 'مكتمل') return '✓';
+                    const times = { 'عاجل': '0:45', 'مرتفع': '2:30', 'عادي': '4:00' };
+                    return times[req.priority] || '4:00';
+                },
+                // Notification functions
+                markAllAsRead() {
+                    this.notifications.forEach(n => n.read = true);
+                },
+                // Rating functions
+                openRatingModal(req) {
+                    this.selectedRequest = req;
+                    this.ratingValue = 0;
+                    this.ratingComment = '';
+                    this.showRatingModal = true;
+                },
+                getRatingLabel() {
+                    const labels = ['', 'سيء جداً', 'سيء', 'مقبول', 'جيد', 'ممتاز'];
+                    return labels[this.ratingValue] || 'اختر تقييمك';
+                },
+                submitRating() {
+                    if (this.ratingValue === 0) return;
+                    if (this.selectedRequest) {
+                        this.selectedRequest.rated = true;
+                        this.selectedRequest.userRating = this.ratingValue;
+                    }
+                    this.showRatingModal = false;
+                    this.showRequestDetail = false;
+                    alert(`شكراً لك! تم إرسال تقييمك (${this.ratingValue} نجوم)`);
+                },
+                // Dark mode toggle
+                toggleDarkMode() {
+                    this.darkMode = !this.darkMode;
+                    document.documentElement.classList.toggle('dark', this.darkMode);
+                    localStorage.setItem('darkMode', this.darkMode);
+                },
+                // Language toggle
+                toggleLanguage() {
+                    this.currentLang = this.currentLang === 'ar' ? 'en' : 'ar';
+                    document.documentElement.lang = this.currentLang;
+                    document.documentElement.dir = this.currentLang === 'ar' ? 'rtl' : 'ltr';
+                    // In a real app, this would reload content in the new language
+                    alert(this.currentLang === 'en' ? 'Language switched to English (Demo)' : 'تم التبديل للعربية');
+                },
+                simulateSubmit() {
+                    this.showModal = false;
+                    this.loading = true;
+                    setTimeout(() => {
+                        this.loading = false;
+                        alert('تم إنشاء الطلب بنجاح ومزامنته مع نظام SAP وربطه بأقرب فني متاح في المنطقة.');
+                    }, 1500);
+                },
+                initChart() {
+                    const ctx = document.getElementById('cityChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['الرياض', 'جدة', 'الدمام', 'القصيم'],
+                            datasets: [{
+                                label: 'عدد الطلبات المنجزة',
+                                data: [65, 48, 32, 21],
+                                backgroundColor: [
+                                    'rgba(197, 160, 89, 0.85)',
+                                    'rgba(0, 103, 71, 0.85)',
+                                    'rgba(197, 160, 89, 0.65)',
+                                    'rgba(0, 103, 71, 0.65)'
+                                ],
+                                borderColor: [
+                                    '#C5A059',
+                                    '#006747',
+                                    '#C5A059',
+                                    '#006747'
+                                ],
+                                borderWidth: 2,
+                                borderRadius: 12,
+                                borderSkipped: false
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: '#0f172a',
+                                    titleFont: { family: 'Tajawal', size: 14 },
+                                    bodyFont: { family: 'Tajawal', size: 13 },
+                                    padding: 12,
+                                    cornerRadius: 8
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: {
+                                        color: 'rgba(0, 0, 0, 0.05)',
+                                        drawBorder: false
+                                    },
+                                    ticks: {
+                                        font: { family: 'Tajawal' }
+                                    }
+                                },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: {
+                                        font: { family: 'Tajawal', weight: '600' }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                },
+                initReportsCharts() {
+                    // Requests Trend Chart
+                    const trendCtx = document.getElementById('requestsTrendChart');
+                    if (trendCtx) {
+                        new Chart(trendCtx.getContext('2d'), {
+                            type: 'line',
+                            data: {
+                                labels: ['الأسبوع 1', 'الأسبوع 2', 'الأسبوع 3', 'الأسبوع 4'],
+                                datasets: [{
+                                    label: 'الطلبات الواردة',
+                                    data: [280, 320, 295, 353],
+                                    borderColor: '#006747',
+                                    backgroundColor: 'rgba(0, 103, 71, 0.1)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointBackgroundColor: '#006747',
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 2,
+                                    pointRadius: 5
+                                }, {
+                                    label: 'الطلبات المنجزة',
+                                    data: [260, 310, 285, 332],
+                                    borderColor: '#C5A059',
+                                    backgroundColor: 'rgba(197, 160, 89, 0.1)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointBackgroundColor: '#C5A059',
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 2,
+                                    pointRadius: 5
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                plugins: {
+                                    legend: { 
+                                        position: 'top',
+                                        labels: { font: { family: 'Tajawal' } }
+                                    }
+                                },
+                                scales: {
+                                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                                    x: { grid: { display: false } }
+                                }
+                            }
+                        });
+                    }
+
+                    // Requests Type Pie Chart
+                    const typeCtx = document.getElementById('requestsTypeChart');
+                    if (typeCtx) {
+                        new Chart(typeCtx.getContext('2d'), {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['مولدات كهربائية', 'أنظمة تبريد', 'مصاعد', 'أنظمة إطفاء', 'أخرى'],
+                                datasets: [{
+                                    data: [35, 28, 18, 12, 7],
+                                    backgroundColor: [
+                                        '#006747',
+                                        '#C5A059',
+                                        '#0b6b4a',
+                                        '#b08e4d',
+                                        '#94a3b8'
+                                    ],
+                                    borderWidth: 0,
+                                    hoverOffset: 10
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                plugins: {
+                                    legend: { 
+                                        position: 'bottom',
+                                        labels: { 
+                                            font: { family: 'Tajawal' },
+                                            padding: 15,
+                                            usePointStyle: true
+                                        }
+                                    }
+                                },
+                                cutout: '60%'
+                            }
+                        });
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

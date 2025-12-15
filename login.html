@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>تسجيل الدخول — إمداد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #006747;
+            --primary-dark: #004d35;
+            --accent: #C5A059;
+            --accent-dark: #b08e4d;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #f0fdfa 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Decorative background elements */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -30%;
+            right: -15%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 103, 71, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -20%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(197, 160, 89, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 460px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.03);
+            padding: 3rem;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .brand {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        
+        .brand-icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 103, 71, 0.25);
+            position: relative;
+        }
+        
+        .brand-icon::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 23px;
+            background: linear-gradient(135deg, var(--accent), transparent);
+            z-index: -1;
+            opacity: 0.5;
+        }
+        
+        .brand-icon i {
+            font-size: 2rem;
+            color: white;
+        }
+        
+        .brand-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+        
+        .brand-subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        
+        .demo-hint {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+            border: 1px solid rgba(0, 103, 71, 0.15);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .demo-hint-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .demo-hint-icon i {
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        .demo-hint-text {
+            font-size: 0.85rem;
+            color: #374151;
+            line-height: 1.5;
+        }
+        
+        .demo-hint-text strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .error-box {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 0.875rem 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.25rem;
+            display: none;
+            align-items: center;
+            gap: 0.625rem;
+            font-size: 0.875rem;
+            animation: shake 0.4s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+        
+        .input-wrapper {
+            position: relative;
+        }
+        
+        .input-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 1rem;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            padding-right: 2.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: #1f2937;
+            background: #fafafa;
+            transition: all 0.25s ease;
+        }
+        
+        .form-input:hover {
+            border-color: #d1d5db;
+            background: white;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(0, 103, 71, 0.1);
+        }
+        
+        .form-input:focus + .input-icon {
+            color: var(--primary);
+        }
+        
+        .form-input::placeholder {
+            color: #9ca3af;
+        }
+        
+        .password-toggle {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 0.25rem;
+            transition: color 0.2s;
+        }
+        
+        .password-toggle:hover {
+            color: #6b7280;
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.625rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 103, 71, 0.25);
+            margin-top: 0.5rem;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 103, 71, 0.35);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 1.75rem 0;
+            gap: 1rem;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e5e7eb;
+        }
+        
+        .divider span {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            font-weight: 500;
+        }
+        
+        .quick-login {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.875rem;
+        }
+        
+        .btn-quick {
+            padding: 0.875rem 1rem;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #374151;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.25s ease;
+        }
+        
+        .btn-quick:hover {
+            border-color: var(--primary);
+            background: #f0fdf4;
+            color: var(--primary);
+        }
+        
+        .btn-quick i {
+            font-size: 1rem;
+        }
+        
+        .btn-quick.admin i { color: var(--primary); }
+        .btn-quick.seller i { color: var(--accent); }
+        
+        .form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+        
+        .remember-me input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        
+        .forgot-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        
+        .forgot-link:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+        }
+        
+        .signup-prompt {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 1.75rem;
+            border-top: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+        
+        .signup-prompt a {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+            margin-right: 0.25rem;
+        }
+        
+        .signup-prompt a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Floating decorative shapes */
+        .shape {
+            position: fixed;
+            border-radius: 50%;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        .shape-1 {
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            top: 20%;
+            left: 15%;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .shape-2 {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            top: 70%;
+            left: 10%;
+            animation: float 8s ease-in-out infinite reverse;
+        }
+        
+        .shape-3 {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            top: 30%;
+            right: 12%;
+            animation: float 7s ease-in-out infinite;
+        }
+        
+        .shape-4 {
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            bottom: 25%;
+            right: 18%;
+            animation: float 5s ease-in-out infinite reverse;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .login-card {
+                padding: 2rem 1.5rem;
+                border-radius: 20px;
+            }
+            
+            .brand-icon {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .brand-title {
+                font-size: 1.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Decorative shapes -->
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+    <div class="shape shape-4"></div>
+    
+    <div class="login-container">
+        <div class="login-card">
+            <!-- Brand -->
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fas fa-cube"></i>
+                </div>
+                <h1 class="brand-title">إمْـداد</h1>
+                <p class="brand-subtitle">نظام إدارة الزيارات الميدانية</p>
+            </div>
+            
+            <!-- Demo Hint -->
+            <div class="demo-hint">
+                <div class="demo-hint-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="demo-hint-text">
+                    للتجربة، استخدم: <strong>admin@emdad.com</strong> / <strong>admin123</strong>
+                </div>
+            </div>
+            
+            <!-- Error Box -->
+            <div id="error" class="error-box">
+                <i class="fas fa-exclamation-circle"></i>
+                <span id="error-text"></span>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">البريد الإلكتروني</label>
+                    <div class="input-wrapper">
+                        <input 
+                            id="email" 
+                            type="email" 
+                            class="form-input" 
+                            placeholder="you@example.com"
+                            autocomplete="username"
+                        >
+                        <i class="fas fa-envelope input-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">كلمة المرور</label>
+                    <div class="input-wrapper">
+                        <input 
+                            id="password" 
+                            type="password" 
+                            class="form-input" 
+                            placeholder="••••••••"
+                            autocomplete="current-password"
+                        >
+                        <i class="fas fa-lock input-icon"></i>
+                        <button type="button" class="password-toggle" onclick="togglePassword()">
+                            <i id="password-icon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <button type="submit" id="submit" class="btn-primary">
+                    <i class="fas fa-arrow-right-to-bracket"></i>
+                    تسجيل الدخول
+                </button>
+            </form>
+            
+            <!-- Divider -->
+            <div class="divider">
+                <span>أو سجّل سريعاً</span>
+            </div>
+            
+            <!-- Quick Login -->
+            <div class="quick-login">
+                <button id="demo1" class="btn-quick admin">
+                    <i class="fas fa-user-shield"></i>
+                    كمشرف
+                </button>
+                <button id="demo2" class="btn-quick seller">
+                    <i class="fas fa-store"></i>
+                    كبائع
+                </button>
+            </div>
+            
+            <!-- Footer -->
+            <div class="form-footer">
+                <label class="remember-me">
+                    <input type="checkbox">
+                    تذكرني
+                </label>
+                <a href="#" class="forgot-link">نسيت كلمة المرور؟</a>
+            </div>
+            
+            <!-- Sign Up Prompt -->
+            <div class="signup-prompt">
+                ليس لديك حساب؟ <a href="#">أنشئ حساباً جديداً</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SAMPLE_USERS = [
+            { email: 'admin@emdad.com', password: 'admin123', name: 'مشرف النظام', role: 'مشرف' },
+            { email: 'seller@example.com', password: 'pass123', name: 'بائع تجريبي', role: 'بائع' }
+        ];
+
+        function showError(msg) {
+            const el = document.getElementById('error');
+            const textEl = document.getElementById('error-text');
+            if (msg) {
+                textEl.textContent = msg;
+                el.style.display = 'flex';
+            } else {
+                el.style.display = 'none';
+            }
+        }
+        
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('password-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            
+            showError('');
+            
+            if (!email || !password) {
+                showError('يرجى إدخال البريد الإلكتروني وكلمة المرور');
+                return;
+            }
+            
+            const found = SAMPLE_USERS.find(u => u.email.toLowerCase() === email.toLowerCase());
+            if (!found) {
+                showError('المستخدم غير موجود');
+                return;
+            }
+            if (found.password !== password) {
+                showError('كلمة المرور غير صحيحة');
+                return;
+            }
+            
+            const user = {
+                name: found.name,
+                email: found.email,
+                role: found.role,
+                avatar: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(found.name) + '&background=006747&color=fff&bold=true&size=128'
+            };
+            localStorage.setItem('mock_user', JSON.stringify(user));
+            localStorage.setItem('session_token', Date.now().toString());
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('submit').addEventListener('click', handleLogin);
+        
+        document.getElementById('loginForm').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleLogin();
+            }
+        });
+
+        document.getElementById('demo1').addEventListener('click', function() {
+            const u = SAMPLE_USERS[0];
+            document.getElementById('email').value = u.email;
+            document.getElementById('password').value = u.password;
+            handleLogin();
+        });
+        
+        document.getElementById('demo2').addEventListener('click', function() {
+            const u = SAMPLE_USERS[1];
+            document.getElementById('email').value = u.email;
+            document.getElementById('password').value = u.password;
+            handleLogin();
+        });
+
+        if (localStorage.getItem('mock_user') && localStorage.getItem('session_token')) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
