@@ -1,0 +1,113 @@
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ENHANCEMENT #9.1: PRINT STYLESHEETS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media print {
+    /* Hide non-printable elements */
+    .sidebar,
+    .mobile-nav,
+    .fixed.bottom-0, /* Mobile bottom nav */
+    .fixed.bottom-6, /* Floating action buttons */
+    .loading-overlay,
+    .modal-backdrop,
+    .toast-container,
+    .btn,
+    button,
+    .no-print,
+    [x-show="showChatWidget"],
+    [x-show="showOnboarding"],
+    .toggle-switch,
+    .input-icon,
+    .hero-actions,
+    .hero-badge {
+        display: none !important;
+    }
+
+    /* Reset layout for print */
+    body {
+        background: white !important;
+        color: black !important;
+        font-size: 12pt;
+        line-height: 1.5;
+    }
+
+    .flex.h-screen {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+
+    /* Card styling for print */
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        margin-bottom: 20px !important;
+        break-inside: avoid;
+    }
+
+    .card-header {
+        background: #f5f5f5 !important;
+        border-bottom: 1px solid #ddd !important;
+        color: black !important;
+    }
+
+    /* Table styling */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    th, td {
+        border: 1px solid #ddd !important;
+        padding: 8px !important;
+        text-align: right !important;
+    }
+
+    th {
+        background-color: #f0f0f0 !important;
+        font-weight: bold !important;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, h5, h6 {
+        color: black !important;
+        page-break-after: avoid;
+    }
+
+    a {
+        text-decoration: none !important;
+        color: black !important;
+    }
+
+    /* Add print header */
+    body::before {
+        content: "إمداد - نظام إدارة الصيانة الميدانية";
+        display: block;
+        text-align: center;
+        font-size: 18pt;
+        font-weight: bold;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #006747;
+        padding-bottom: 10px;
+    }
+
+    /* Add print footer */
+    body::after {
+        content: "تمت الطباعة بتاريخ " attr(data-print-date);
+        display: block;
+        text-align: center;
+        font-size: 10pt;
+        color: #666;
+        margin-top: 20px;
+        border-top: 1px solid #ddd;
+        padding-top: 10px;
+    }
+}
